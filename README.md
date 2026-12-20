@@ -10,7 +10,7 @@ are deliberately not tracked; see `.gitignore`. Day-to-day details live in
 
 ## Quick start
 
-1. Engine: check out Basalt-Ada at tag `v0.8.0-ada.1` (`qwen4exp` / `sm_89`)
+1. Engine: check out Basalt-Ada at tag `v0.9.0-ada.1` (`qwen4exp` / `sm_89`)
    into `Basalt-Ada/` next to this repo's root.
 2. Pack: place `Qwen4-35B-A3B-UD-IQ4_XS-bf16ple.basalt` (~64 GB, UD-IQ4_XS
    experts + BF16 `per_layer_token_embd`) in `models/`. Not in git.

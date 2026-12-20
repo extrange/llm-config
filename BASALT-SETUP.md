@@ -1,8 +1,8 @@
 # Basalt-Ada serving setup
 
-Updated 2026-12-18.
+Updated 2026-12-20.
 
-- Engine: `C:\AI\Basalt-Ada` — KurrynDev13/Basalt-Ada git checkout `v0.8.0-ada.1`, `qwen4exp` / `sm_89`, build dir `build-ada`, `.venv`
+- Engine: `C:\AI\Basalt-Ada` — KurrynDev13/Basalt-Ada git checkout `v0.9.0-ada.1`, `qwen4exp` / `sm_89`, build dir `build-ada`, `.venv`
 - Model pack: `C:\AI\models\Qwen4-35B-A3B-UD-IQ4_XS-bf16ple.basalt` (UD-IQ4_XS + BF16 engram table)
 - Config: `C:\AI\models\basalt_config-iq4xs-bf16ple-nvfp4-512k-t10.json`
   (`max-context 524288`, `kv nvfp4`, `max-running 2`, `spec 8`, `vision dynamic`, RAM cache 4096 MiB, disk cache 32768 MiB; Qwen thinking sampling: `temperature 1.0`, `top-p 0.95`, `top-k 20`, `min-p 0.0`, `presence-penalty 0.0`, `repetition-penalty 1.0`, `reasoning-effort xhigh`, `reasoning-budget-tokens 262144`, `answer-room auto`)
