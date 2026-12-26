@@ -1,65 +1,118 @@
-# Basalt-Ada serving setup (Zephyr)
+# llm-config — local LLM serving setup (Zephyr)
 
-Local configuration for serving **Qwen4-35B-A3B UD-IQ4_XS (BF16 engram table)**
-with [Basalt-Ada](https://github.com/KurrynDev13/Basalt-Ada) on an
-RTX 4070 Ti SUPER (16 GB, Ada / sm_89). This repo versions only the small
-settings files (config + start/stop/build scripts + setup notes). The engine
-checkout (`Basalt-Ada/`), the toolchain (`tools/`), and the 64 GB model pack
-are deliberately not tracked; see `.gitignore`. Day-to-day details live in
-[BASALT-SETUP.md](BASALT-SETUP.md).
+Machine-local settings and launchers for serving LLMs on **Zephyr**:
+Windows 11 Pro, Ryzen 7 9800X3D, 32 GB RAM, RTX 4070 Ti SUPER 16 GB
+(Ada / sm_89).
 
-## Quick start
+Repository: <https://github.com/extrange/llm-config> (renamed from
+`basalt-config`; GitHub redirects the old URL).
 
-1. Engine: check out Basalt-Ada at tag `v0.9.0-ada.1` (`qwen4exp` / `sm_89`)
-   into `Basalt-Ada/` next to this repo's root.
-2. Pack: place `Qwen4-35B-A3B-UD-IQ4_XS-bf16ple.basalt` (~64 GB, UD-IQ4_XS
-   experts + BF16 `per_layer_token_embd`) in `models/`. Not in git.
-3. Build: `.\build-basalt.ps1` (needs CUDA 13.5 and the VS2022/CMake/Ninja
-   toolchain in `tools/`).
-4. Start: `.\serve-basalt.ps1` (or the desktop **Basalt Start** shortcut;
-   a Startup-folder shortcut runs the same script at login).
-5. API: `http://127.0.0.1:8080/v1` (localhost or the Tailscale address in the
-   config). Model name: **`local`** (config alias). The pack file name also
-   works as a request model name.
+Only small configuration and launcher files are tracked here. Engines,
+toolchains, model weights, logs, API keys, and generated state are not.
 
-## Current configuration
+## Contents
 
-`models/basalt_config-iq4xs-bf16ple-nvfp4-512k-t10.json`:
+| Path | Purpose |
+|---|---|
+| `serve-muse-glimmer.bat` | llama.cpp launcher for Muse Glimmer 1.5 30B Uncensored |
+| `BASALT-SETUP.md` | Basalt-Ada stack notes and current configuration |
+| `build-basalt.ps1` | Build Basalt-Ada (`Basalt-Ada/` checkout + `tools/` toolchain) |
+| `serve-basalt.ps1`, `stop-basalt.ps1` | Start / gracefully stop the Basalt-Ada server |
+| `models/basalt_config-*.json` | Basalt-Ada runtime configuration(s) |
+| `.gitignore` | Excludes engines, toolchain, model packs, logs, and generated state |
+
+**Port 8080 is shared.** The Muse Glimmer llama.cpp server and the Basalt-Ada
+stack both listen on port 8080 and use the model alias `local`. Run only one
+at a time.
+
+## Muse Glimmer 1.5 30B — llama.cpp
+
+`serve-muse-glimmer.bat` launches `llama-server.exe` from the CUDA 13.5 build
+at `C:\Users\user\llama.cpp\b13709-cuda13.5` (build `b13709`).
 
 | Setting | Value |
 |---|---|
-| Context | 524,288 tokens per slot, `fit-max-tokens` on |
-| KV cache | `nvfp4` (7.0 KB/token vs int8's 11.8 KB) |
-| Concurrency | `max-running 2` (elastic pool ceiling 1,048,576 tokens) |
-| Drafting | DFlash2, `spec 8` |
-| Vision | `dynamic` |
-| Reasoning | `xhigh` default; thinking budget 262,144 tokens, `answer-room auto` |
-| Sampling (Qwen thinking preset) | temp 1.0, top-p 0.95, top-k 20, min-p 0, presence-penalty 0, repetition-penalty 1.0 |
-| Experts | 12 GiB resident (VRAM cache + page-locked RAM), RAM reserve 2048 MiB |
-| Caches | conversation RAM 4096 MiB, disk 32768 MiB |
+| Model | `AtomicChat/Muse-Glimmer-1.5-30B-Uncensored-GGUF:IQ3_S_RCO` (`IQ3_S`, 3.4375 bpw) |
+| Drafter | `ISTA-DASLab/Muse-Glimmer-1.5-30B-GSQ-RCO-GGUF:Q4_K` |
+| Speculative decoding | `draft-dflash2`, `--spec-draft-n-max 4`, `--spec-draft-sampling probabilistic` |
+| GPU placement | all target and drafter layers on GPU; vision projector on CPU (`--no-mmproj-offload`) |
+| Context | 232,000 tokens (232,192 effective), `--parallel 1` |
+| KV cache | `q8_0` keys, `q4_0` values |
+| Batching / threads | `--ubatch-size 512`, `--threads 8` |
+| Prompt cache | RAM 8192 MiB; experimental disk cache at `C:\Users\user\llama.cpp\cache\prompts`, capped at 20,480 MiB |
+| API | `0.0.0.0:8080`, alias `local`, no API key, `--jinja`, `--metrics`, vision enabled (`--image-max-tokens 4096`) |
 
-Requests that omit sampling/reasoning fields get these defaults; per-request
-fields win. This is a thinking-only setup (the non-thinking preset is not
-applied).
+Notes:
 
-## Operations
+- Models are downloaded from Hugging Face into
+  `%USERPROFILE%\.cache\huggingface\hub` on first use if not already cached.
+- Create the disk prompt-cache directory before first start:
+  ```powershell
+  New-Item -ItemType Directory -Force C:\Users\user\llama.cpp\cache\prompts
+  ```
+- `serve-muse-glimmer.bat` expects `llama-server.exe` on `PATH`.
+  `muse start` / `muse restart` go through `muse-run.bat`, which prepends the
+  CUDA build directory automatically.
+- The disk prompt cache is experimental. Clear that directory after changing
+  the model, quantization, KV cache type, or context settings.
 
-- **Stop:** `.\stop-basalt.ps1` (graceful `/v1/unload`, then process tree).
-- **Logs:** `basalt-iq4xs-bf16ple-t10.server.log` beside this README; engine
-  log under `%USERPROFILE%\.cache\basalt\<hash>\engine.log`.
-- **Generated state (not versioned):** expert profile
-  `models\Qwen4-35B-A3B-UD-IQ4_XS-bf16ple.prof` (learned routing, regenerates)
-  and usage counters `models\*.totals.json`.
-- **Update the engine:** `cd Basalt-Ada; git pull --ff-only`, then
-  `.\build-basalt.ps1`, then restart via the shortcuts.
-- **Version a settings change:** edit, `git add -A`, `git commit`. The
-  `.gitignore` keeps the pack, logs, and generated state out.
+### Muse CLI helper (machine-local, not tracked)
 
-## Notes
+`%USERPROFILE%\.local\bin` contains helper scripts that wrap the launcher for
+local and SSH use:
 
-- No API key is set; reachability is limited by the config's `allowed-host`
-  list. Contains tailnet addresses (identifiers, not credentials: unreachable without tailnet membership). Keep real API keys/tokens out of commits.
-- Remote (SSH) starts must be detached (`Win32_Process.Create`), or the
-  server dies with the session. `.\serve-basalt.ps1` already guards against
-  duplicate starts.
-- No scheduled tasks are used; autostart is the login Startup shortcut only.
+- `muse.bat`, `muse-server.ps1`, `muse-run.bat`, `muse-completion.ps1`
+
+```powershell
+muse status
+muse start
+muse stop
+muse restart
+muse logs 100
+muse run
+muse help
+muse completion powershell
+```
+
+- `muse start` launches the server detached through WMI and writes output to
+  `C:\Users\user\llama.cpp\logs\muse-glimmer.log`
+  (`muse-glimmer.prev.log` holds the previous run).
+- `muse logs [N]` tails the log; over SSH use `ssh -t` so Ctrl+C stops only
+  the tail.
+- The helper scripts assume this repo is checked out at `C:\AI` and the server
+  script is `C:\AI\serve-muse-glimmer.bat`.
+- PowerShell tab completion loads from the user's PowerShell profile. See
+  `muse help completion` for PowerShell and Git Bash setup. Over SSH, this
+  host's OpenSSH server starts `cmd.exe` by default, which has no programmable
+  tab completion; run `powershell` first (or configure PowerShell as the
+  OpenSSH `DefaultShell`).
+
+## Basalt-Ada — alternative stack
+
+`Basalt-Ada/` (engine checkout) and `tools/` (VS2022/CMake/Ninja toolchain)
+are not tracked. Model packs (`.basalt`) live under `models/` and are not
+tracked. See [BASALT-SETUP.md](BASALT-SETUP.md) for the current pack,
+configuration, API-key location, and detailed operations.
+
+Typical workflow:
+
+1. Make sure the engine checkout and model pack described in
+   `BASALT-SETUP.md` are present.
+2. Build: `.\build-basalt.ps1` (needs CUDA 13.5).
+3. Start: `.\serve-basalt.ps1`.
+4. Stop: `.\stop-basalt.ps1` (graceful `/v1/unload`, then process tree).
+
+Basalt uses the API key file referenced in `BASALT-SETUP.md`; keep that file
+and its contents out of git. Stop the Muse Glimmer server before starting
+Basalt, since both use port 8080.
+
+## Not tracked
+
+- `Basalt-Ada/` engine checkout and `tools/` build toolchain
+- model weights, Hugging Face cache, and `.basalt` packs
+- generated Basalt profiles/counters (`*.prof`, `*.totals.json`), logs,
+  backups, and `build-result.txt`
+- API keys and machine-local helper scripts
+
+Tailnet addresses in configs are identifiers, not credentials; keep real
+secrets out of commits.
