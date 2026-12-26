@@ -3,7 +3,7 @@
 CUDA llama.cpp serving setup for **Muse Glimmer 1.5 30B Uncensored** on
 Zephyr (RTX 4070 Ti SUPER 16 GB, Ada / sm_89).
 
-`serve-muse-glimmer.bat` launches `llama-server.exe` (CUDA 13.5 build `b13709`
+`serve.bat` launches `llama-server.exe` (CUDA 13.5 build `b13709`
 at `C:\Users\user\llama.cpp\b13709-cuda13.5`) in **router mode** using the INI
 preset `muse-glimmer.ini`. The `[local]` preset is loaded automatically at
 startup and served under the API model name **`local`**.
@@ -13,7 +13,7 @@ startup and served under the API model name **`local`**.
 | File | Purpose |
 |---|---|
 | `muse-glimmer.ini` | Model preset: HF repos, speculative decoding, context/KV cache, prompt caches, runtime options, `load-on-startup = true` |
-| `serve-muse-glimmer.bat` | Router launcher: host/port, colors/verbosity, metrics, `--models-max 1`, `--models-preset "%~dp0muse-glimmer.ini"` |
+| `serve.bat` | Router launcher: host/port, colors/verbosity, metrics, `--models-max 1`, `--models-preset "%~dp0muse-glimmer.ini"` |
 
 Router flags kept in the batch because they apply to the router itself:
 
@@ -80,7 +80,7 @@ without daily cache resets, set a fixed date instead, e.g.
   ```powershell
   New-Item -ItemType Directory -Force C:\Users\user\llama.cpp\cache\prompts
   ```
-- `serve-muse-glimmer.bat` expects `llama-server.exe` on `PATH`.
+- `serve.bat` expects `llama-server.exe` on `PATH`.
   `muse start` / `muse restart` go through `muse-run.bat`, which prepends the
   CUDA build directory automatically.
 - The disk prompt cache is experimental. Clear that directory after changing
@@ -108,7 +108,7 @@ muse completion powershell
 - `muse start` launches the router detached through WMI and writes output to
   `C:\Users\user\llama.cpp\logs\muse-glimmer.log`
   (`muse-glimmer.prev.log` holds the previous run).
-- The helper scripts point at `C:\AI\llama-cpp\serve-muse-glimmer.bat`;
+- The helper scripts point at `C:\AI\llama-cpp\serve.bat`;
   `muse status` reads `local` from `/v1/models` and queries `/slots?model=local`.
 - `muse stop` stops the router and its model child process tree.
 - `muse logs [N]` tails the log; over SSH use `ssh -t` so Ctrl+C stops only

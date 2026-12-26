@@ -14,7 +14,7 @@ toolchains, model weights, logs, API keys, and generated state are not.
 
 | Folder | Backend | Entry point | Details |
 |---|---|---|---|
-| `llama-cpp/` | Muse Glimmer 1.5 30B Uncensored on llama.cpp (CUDA 13.5, router preset) | `llama-cpp/serve-muse-glimmer.bat` | [llama-cpp/README.md](llama-cpp/README.md) |
+| `llama-cpp/` | Muse Glimmer 1.5 30B Uncensored on llama.cpp (CUDA 13.5, router preset) | `llama-cpp/serve.bat` | [llama-cpp/README.md](llama-cpp/README.md) |
 | `basalt/` | Qwen4-35B-A3B UD-IQ4_XS on Basalt-Ada | `basalt/serve-basalt.ps1` | [basalt/README.md](basalt/README.md) |
 
 The Muse Glimmer `muse` helper CLI lives only on this machine in
@@ -32,7 +32,7 @@ C:\AI\
 ├── llama-cpp\
 │   ├── README.md
 │   ├── muse-glimmer.ini
-│   └── serve-muse-glimmer.bat
+│   └── serve.bat
 └── basalt\
     ├── README.md
     ├── build-basalt.ps1
