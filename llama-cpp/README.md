@@ -36,7 +36,7 @@ llama-server.exe ^
 | Drafter | `spec-draft-hf = ISTA-DASLab/Muse-Glimmer-1.5-30B-GSQ-RCO-GGUF:Q4_K` |
 | Speculative decoding | `spec-type = draft-dflash2`, `spec-draft-n-max = 4`, `spec-draft-sampling = probabilistic` |
 | GPU placement | all target and drafter layers on GPU; vision projector on CPU (`mmproj-offload = false`) |
-| Context / slots | `ctx-size = 232000` (232,192 effective), `parallel = 1` |
+| Context / slots | `ctx-size = 262144`, `parallel = 2`, `kv-unified = true` — one shared KV pool of 262,144 tokens across both slots (128k each when both are full; each slot reports `n_ctx = 262144` unless capped with `kv-unified-per-slot`) |
 | KV cache | `cache-type-k = q8_0`, `cache-type-v = q4_0` |
 | Batching / threads | `ubatch-size = 512`, `threads = 8` |
 | Prompt cache | `cache-ram = 8192` MiB; disk cache at `C:\Users\user\llama.cpp\cache\prompts`, capped at `cache-disk-max-size = 20480` MiB |
