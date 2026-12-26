@@ -39,7 +39,6 @@ llama-server.exe ^
 | Context / slots | `ctx-size = 262144`, `parallel = 2`, `kv-unified = true` — one shared KV pool of 262,144 tokens across both slots (128k each when both are full; each slot reports `n_ctx = 262144` unless capped with `kv-unified-per-slot`) |
 | KV cache | `cache-type-k = q8_0`, `cache-type-v = q4_0` |
 | Batching / threads | `ubatch-size = 512`, `threads = 8` |
-| Sampling | `temp = 1.0`, `top-p = 0.95`, `top-k = 64` (Meta's recommended values); `min-p = 0.0`, repeat/presence/frequency penalties neutral, DRY/XTC/Mirostat off |
 | Prompt cache | `cache-ram = 8192` MiB; disk cache at `C:\Users\user\llama.cpp\cache\prompts`, capped at `cache-disk-max-size = 20480` MiB |
 | Multimodal / template | `jinja = true`, `image-max-tokens = 4096` |
 | Prompt date | `chat-template-kwargs = {"current_date": ""}` — removes the template's daily `Current date: <today>` line so the system prompt stays stable and does not reset the KV/prompt cache each day |
@@ -51,13 +50,6 @@ empty `current_date` in `chat-template-kwargs` skips that line (the static
 `Knowledge cutoff: 2026-02-28.` line remains). To keep the model date-aware
 without daily cache resets, set a fixed date instead, e.g.
 `chat-template-kwargs = {"current_date": "2026-12-26"}`.
-
-Sampling is pinned in the preset to Meta's model-card recommendation for Muse
-Glimmer 1.5: **temperature 1.0, top_p 0.95, top_k 64**. `min-p` is explicitly
-disabled (`0.0`) because Meta's recommendation does not use min-p and
-llama.cpp's server default would otherwise be `0.05`; repeat/presence/frequency
-penalties, DRY, XTC, and Mirostat are neutral/off. Per-request `temperature`,
-`top_p`, `top_k`, etc. still override these defaults for that request.
 
 ### Router-mode API notes
 
