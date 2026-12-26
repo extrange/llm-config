@@ -41,7 +41,15 @@ llama-server.exe ^
 | Batching / threads | `ubatch-size = 512`, `threads = 8` |
 | Prompt cache | `cache-ram = 8192` MiB; disk cache at `C:\Users\user\llama.cpp\cache\prompts`, capped at `cache-disk-max-size = 20480` MiB |
 | Multimodal / template | `jinja = true`, `image-max-tokens = 4096` |
+| Prompt date | `chat-template-kwargs = {"current_date": ""}` — removes the template's daily `Current date: <today>` line so the system prompt stays stable and does not reset the KV/prompt cache each day |
 | Router behavior | `[*] dedup-cache-models = true`; `[local] load-on-startup = true` |
+
+The model's Jinja template computes `current_date` with `strftime_now('%Y-%m-%d')`
+and adds `Current date: ...` to the system prompt when it is truthy. Passing an
+empty `current_date` in `chat-template-kwargs` skips that line (the static
+`Knowledge cutoff: 2026-02-28.` line remains). To keep the model date-aware
+without daily cache resets, set a fixed date instead, e.g.
+`chat-template-kwargs = {"current_date": "2026-12-26"}`.
 
 ### Router-mode API notes
 
