@@ -36,7 +36,7 @@ llama-server.exe ^
 | Drafter | `spec-draft-hf = ISTA-DASLab/Muse-Glimmer-1.5-30B-GSQ-RCO-GGUF:Q4_K` |
 | Speculative decoding | `spec-type = draft-dflash2`, `spec-draft-n-max = 4`, `spec-draft-sampling = probabilistic` |
 | GPU placement | all target and drafter layers on GPU; vision projector on CPU (`mmproj-offload = false`) |
-| Context / slots | `ctx-size = 262144`, `parallel = 2`, `kv-unified = true` — one shared KV pool of 262,144 tokens across both slots (128k each when both are full; each slot reports `n_ctx = 262144` unless capped with `kv-unified-per-slot`) |
+| Context / slots | `ctx-size = 262144`, `parallel = 4`, `kv-unified = true` — one shared KV pool of 262,144 tokens across four slots (64k each when all four are full; each slot reports `n_ctx = 262144` unless capped with `kv-unified-per-slot`) |
 | KV cache | `cache-type-k = q8_0`, `cache-type-v = q4_0` |
 | Batching / threads | `ubatch-size = 512`, `threads = 8` |
 | Prompt cache | `cache-ram = 8192` MiB; disk cache at `C:\Users\user\llama.cpp\cache\prompts`, capped at `cache-disk-max-size = 20480` MiB |
@@ -50,6 +50,48 @@ empty `current_date` in `chat-template-kwargs` skips that line (the static
 `Knowledge cutoff: 2026-02-28.` line remains). To keep the model date-aware
 without daily cache resets, set a fixed date instead, e.g.
 `chat-template-kwargs = {"current_date": "2026-12-26"}`.
+
+### Parallel-slot benchmark (4 × 64k shared KV)
+
+Measured on 2026-12-26 on Zephyr with `parallel = 4`, `ctx-size = 262144`,
+`kv-unified = true`, and `kv-unified-per-slot = 65536` so each of the four
+slots was capped at 65,536 tokens inside the shared 262,144-token pool. All
+other model/runtime settings matched the preset (`spec-draft-n-max = 4`,
+probabilistic drafting, `ubatch-size = 512`, `q8_0` K / `q4_0` V,
+`threads = 8`, date line disabled). The benchmark ran directly on
+`llama-server` with per-request prompt caching disabled. The preset itself
+leaves `kv-unified-per-slot` unset, so a lone request can still use the full
+shared pool.
+
+Workload: fixed 167-token prompt, `max_tokens = 1024`, `ignore_eos = true`,
+`cache_prompt = false`, distinct seeds, 3 rounds per concurrency level. All
+requests produced exactly 1,024 tokens (`finish_reason = length`), and all
+four slots were simultaneously busy in every 4-stream round.
+
+| Active streams | Per-stream decode median | Aggregate throughput (wall makespan) | Sum of stream decode rates | Median makespan | Draft acceptance |
+|---:|---:|---:|---:|---:|---:|
+| 1 | 92.1 tok/s | 90.6 tok/s | 92.1 tok/s | 11.31 s | 50.8% |
+| 2 | 70.8 tok/s | 136.0 tok/s | 139.8 tok/s | 15.05 s | 48.4% |
+| 4 | 61.1 tok/s | 224.7 tok/s | 245.8 tok/s | 18.23 s | 49.7% |
+
+- **4-stream rounds:** aggregate makespan throughput 224.7 / 233.7 / 223.7
+  tok/s; makespan 18.23 / 17.53 / 18.31 s; per-stream decode range
+  57.7–64.5 tok/s.
+- **Scaling vs. one stream:** 2 streams = 1.50× aggregate; 4 streams = 2.48×
+  aggregate. Per-stream speed at 4 streams is 66% of solo speed. Adding two
+  more streams (2 → 4) raises aggregate throughput by 65% while per-stream
+  speed drops only ~14%.
+- **Memory:** fit succeeded with no warnings; after warmup 1,315 MiB of GPU
+  memory was free (1,291 MiB after tests). The 4-slot KV/sequence buffers add
+  only a small amount over 2 slots.
+- **Metric definitions:** aggregate makespan throughput is total generated
+  tokens divided by wall-clock time from simultaneous release to the last
+  response (includes prefill and tail); sum of stream decode rates is the sum
+  of per-request decode `tok/s` from API timings. Medians are across 3 rounds /
+  all requests in those rounds.
+- Not directly comparable to the earlier 10k-token, `q4_0`-K benchmarks: these
+  results use 1024-token outputs (about 50% draft acceptance), the current
+  `q8_0` K / `q4_0` V cache, and the current preset.
 
 ### Router-mode API notes
 
