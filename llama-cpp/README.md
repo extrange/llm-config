@@ -3,24 +3,68 @@
 CUDA llama.cpp serving setup for **Muse Glimmer 1.5 30B Uncensored** on
 Zephyr (RTX 4070 Ti SUPER 16 GB, Ada / sm_89).
 
-`serve-muse-glimmer.bat` launches `llama-server.exe` from the CUDA 13.5 build
-at `C:\Users\user\llama.cpp\b13709-cuda13.5` (build `b13709`).
+`serve-muse-glimmer.bat` launches `llama-server.exe` (CUDA 13.5 build `b13709`
+at `C:\Users\user\llama.cpp\b13709-cuda13.5`) in **router mode** using the INI
+preset `muse-glimmer.ini`. The `[local]` preset is loaded automatically at
+startup and served under the API model name **`local`**.
 
-## Configuration
+## Files
+
+| File | Purpose |
+|---|---|
+| `muse-glimmer.ini` | Model preset: HF repos, speculative decoding, context/KV cache, prompt caches, runtime options, `load-on-startup = true` |
+| `serve-muse-glimmer.bat` | Router launcher: host/port, colors/verbosity, metrics, `--models-max 1`, `--models-preset "%~dp0muse-glimmer.ini"` |
+
+Router flags kept in the batch because they apply to the router itself:
+
+```bat
+llama-server.exe ^
+  --host 0.0.0.0 --port 8080 ^
+  --log-colors on ^
+  --log-verbosity 4 ^
+  --metrics ^
+  --models-max 1 ^
+  --models-preset "%~dp0muse-glimmer.ini"
+```
+
+## Preset (`muse-glimmer.ini`)
 
 | Setting | Value |
 |---|---|
-| Model | `AtomicChat/Muse-Glimmer-1.5-30B-Uncensored-GGUF:IQ3_S_RCO` (`IQ3_S`, 3.4375 bpw) |
-| Drafter | `ISTA-DASLab/Muse-Glimmer-1.5-30B-GSQ-RCO-GGUF:Q4_K` |
-| Speculative decoding | `draft-dflash2`, `--spec-draft-n-max 4`, `--spec-draft-sampling probabilistic` |
-| GPU placement | all target and drafter layers on GPU; vision projector on CPU (`--no-mmproj-offload`) |
-| Context | 232,000 tokens (232,192 effective), `--parallel 1` |
-| KV cache | `q8_0` keys, `q4_0` values |
-| Batching / threads | `--ubatch-size 512`, `--threads 8` |
-| Prompt cache | RAM 8192 MiB; experimental disk cache at `C:\Users\user\llama.cpp\cache\prompts`, capped at 20,480 MiB |
-| API | `0.0.0.0:8080`, alias `local`, no API key, `--jinja`, `--metrics`, vision enabled (`--image-max-tokens 4096`) |
+| Model name | section `[local]` (router overrides `--alias` with section name) |
+| Model | `hf-repo = AtomicChat/Muse-Glimmer-1.5-30B-Uncensored-GGUF:IQ3_S_RCO` (`IQ3_S`, 3.4375 bpw) |
+| Drafter | `spec-draft-hf = ISTA-DASLab/Muse-Glimmer-1.5-30B-GSQ-RCO-GGUF:Q4_K` |
+| Speculative decoding | `spec-type = draft-dflash2`, `spec-draft-n-max = 4`, `spec-draft-sampling = probabilistic` |
+| GPU placement | all target and drafter layers on GPU; vision projector on CPU (`mmproj-offload = false`) |
+| Context / slots | `ctx-size = 232000` (232,192 effective), `parallel = 1` |
+| KV cache | `cache-type-k = q8_0`, `cache-type-v = q4_0` |
+| Batching / threads | `ubatch-size = 512`, `threads = 8` |
+| Prompt cache | `cache-ram = 8192` MiB; disk cache at `C:\Users\user\llama.cpp\cache\prompts`, capped at `cache-disk-max-size = 20480` MiB |
+| Multimodal / template | `jinja = true`, `image-max-tokens = 4096` |
+| Router behavior | `[*] dedup-cache-models = true`; `[local] load-on-startup = true` |
 
-Notes:
+### Router-mode API notes
+
+- Send requests with `"model": "local"`; that is the preset section name and
+  the child's `--alias`.
+- Router endpoints that address a model instance need the query parameter:
+  - `GET /slots?model=local`
+  - `GET /metrics?model=local`
+  - `GET /props?model=local`
+  - Plain `GET /props` returns router info (`"role": "router"`).
+- `GET /v1/models` lists `local` plus any other model files already in the
+  local Hugging Face cache (as unloaded entries). `dedup-cache-models = true`
+  hides cached duplicates of the files the preset uses; clients should still
+  request `local`.
+- `--models-max 1` keeps only one model loaded on the 16 GB card.
+- `GET /health` is the router health check. The `local` model shows
+  `status.value = "loading"` until the child is ready; `muse start` waits for
+  both.
+- Router mode with no API key logs a warning ("do not expose to untrusted
+  environments"). The server still binds `0.0.0.0:8080`; keep it on the
+  tailnet/trusted network or add an API key before wider exposure.
+
+### Other notes
 
 - Models are downloaded from Hugging Face into
   `%USERPROFILE%\.cache\huggingface\hub` on first use if not already cached.
@@ -53,11 +97,12 @@ muse help
 muse completion powershell
 ```
 
-- `muse start` launches the server detached through WMI and writes output to
+- `muse start` launches the router detached through WMI and writes output to
   `C:\Users\user\llama.cpp\logs\muse-glimmer.log`
   (`muse-glimmer.prev.log` holds the previous run).
-- The helper scripts point at this repo's
-  `C:\AI\llama-cpp\serve-muse-glimmer.bat`.
+- The helper scripts point at `C:\AI\llama-cpp\serve-muse-glimmer.bat`;
+  `muse status` reads `local` from `/v1/models` and queries `/slots?model=local`.
+- `muse stop` stops the router and its model child process tree.
 - `muse logs [N]` tails the log; over SSH use `ssh -t` so Ctrl+C stops only
   the tail.
 - PowerShell tab completion loads from the user's PowerShell profile. Over

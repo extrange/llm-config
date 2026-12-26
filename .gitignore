@@ -8,5 +8,9 @@
 /basalt/models/*.totals.json
 *.log
 *.bak
+*.swp
+*.swo
+*.un~
+*~
 build-result.txt
 
