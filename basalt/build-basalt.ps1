@@ -25,10 +25,10 @@ $env:PATH = "$cmakeBin;$ninjaBin;$env:PATH"
 Set-Location C:\AI\Basalt-Ada
 Write-Output "=== configure ==="
 & cmake -S . -B build-ada -G Ninja -DCMAKE_BUILD_TYPE=Release -DCMAKE_CUDA_ARCHITECTURES=89 "-DBASALT_MODELS=qwen4exp"
-if ($LASTEXITCODE -ne 0) { "CONFIGURE_FAILED $LASTEXITCODE" | Set-Content C:\AI\build-result.txt; exit $LASTEXITCODE }
+if ($LASTEXITCODE -ne 0) { "CONFIGURE_FAILED $LASTEXITCODE" | Set-Content C:\AI\basalt\build-result.txt; exit $LASTEXITCODE }
 
 Write-Output "=== build ==="
 & cmake --build build-ada -j 8
 $code = $LASTEXITCODE
-"BUILD_EXIT $code" | Set-Content C:\AI\build-result.txt
+"BUILD_EXIT $code" | Set-Content C:\AI\basalt\build-result.txt
 exit $code

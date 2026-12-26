@@ -25,7 +25,7 @@
   "resident-experts": true,
   "resident-budget-gib": 12,
   "ram-reserve-mib": 2048,
-  "expert-profile-save": "C:/AI/models/Qwen4-35B-A3B-UD-IQ4_XS-bf16ple.prof",
+  "expert-profile-save": "C:/AI/basalt/models/Qwen4-35B-A3B-UD-IQ4_XS-bf16ple.prof",
   "expert-profile-save-every": 1,
   "conversation-cache-mib": 4096,
   "conversation-cache-disk-mib": 131072

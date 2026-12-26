@@ -3,9 +3,9 @@
 /tools/
 
 # Model pack and generated state (re-downloaded / regenerated, not configuration)
-/models/*.basalt
-/models/*.prof
-/models/*.totals.json
+/basalt/models/*.basalt
+/basalt/models/*.prof
+/basalt/models/*.totals.json
 *.log
 *.bak
 build-result.txt
