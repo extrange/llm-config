@@ -1,0 +1,25 @@
+@echo off
+llama-server.exe ^
+  --host 0.0.0.0 --port 8080 ^
+  --log-colors on ^
+  --jinja ^
+  --hf-repo AtomicChat/Muse-Glimmer-1.5-30B-Uncensored-GGUF:IQ3_S_RCO ^
+  --spec-draft-hf ISTA-DASLab/Muse-Glimmer-1.5-30B-GSQ-RCO-GGUF:Q4_K ^
+  --spec-type draft-dflash2 ^
+  --spec-draft-n-max 4 ^
+  --spec-draft-sampling probabilistic ^
+  --no-mmproj-offload ^
+  --ctx-size 232000 ^
+  --parallel 1 ^
+  --ubatch-size 512 ^
+  --n-gpu-layers all ^
+  --cache-ram 8192 ^
+  --cache-disk C:\Users\user\llama.cpp\cache\prompts ^
+  --cache-disk-max-size 20480 ^
+  --threads 8 ^
+  --cache-type-k q8_0 ^
+  --cache-type-v q4_0 ^
+  --alias local ^
+  --metrics ^
+  --log-verbosity 4 ^
+  --image-max-tokens 4096
